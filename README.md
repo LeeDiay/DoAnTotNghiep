@@ -1,0 +1,1 @@
+# Lưu trữ dataset, mã nguồn huấn luyện mô hình và server API phục vụ cho đồ án tốt nghiệp
