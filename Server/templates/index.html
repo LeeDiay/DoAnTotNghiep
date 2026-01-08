@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VulDetect - Code Vulnerability Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #495057;
+        }
+
+        .form-group textarea {
+            width: 100%;
+            min-height: 400px;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            cursor: pointer;
+        }
+
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .result-panel {
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-panel.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-safe {
+            background: #d4edda;
+            border: 2px solid #28a745;
+        }
+
+        .result-vulnerable {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+        }
+
+        .result-error {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            font-weight: 600;
+        }
+
+        .result-body {
+            line-height: 1.6;
+        }
+
+        .result-details {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .detail-value {
+            color: #6c757d;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #e9ecef;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .progress-bar.show {
+            display: block;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 100%; }
+            100% { width: 0%; }
+        }
+
+        .info-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .example-codes {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            padding: 8px 15px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ VulDetect</h1>
+        </div>
+
+        <div class="content">
+            <!-- Input Panel -->
+            <div class="panel">
+                <h2>
+                    <span>Nhập code Java</span>
+                </h2>
+
+                <div class="form-group">
+                    <label for="codeInput"></label>
+                    <textarea 
+                        id="codeInput" 
+                        placeholder="Nhập hoặc dán code Java của bạn vào đây..."
+                    ></textarea>
+                </div>
+
+                <div class="example-codes">
+                    <button class="example-btn" onclick="loadExample('sql_injection')">
+                        SQL Injection
+                    </button>
+                    <button class="example-btn" onclick="loadExample('safe')">
+                        Safe Code
+                    </button>
+                    <button class="example-btn" onclick="loadExample('command_injection')">
+                        Command Injection
+                    </button>
+                </div>
+
+                <p></p>
+                <div class="form-group">
+                    <label for="scanType">Loại lỗ hổng cần quét:</label>
+                    <select id="scanType">
+                        <option value="sql_injection">SQL Injection</option>
+                        <option value="command_injection">Command Injection</option>
+                        <option value="path_traversal">Path Traversal</option>
+                        <option value="all">Tất cả</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="scanCode()" id="scanBtn">
+                        <span>🔍</span>
+                        <span>Quét</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearAll()">
+                        <span>🗑️</span>
+                        <span>Xóa</span>
+                    </button>
+                </div>
+
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill"></div>
+                </div>
+            </div>
+
+            <!-- Result Panel -->
+            <div class="panel">
+                <h2>
+                    <span>Kết quả phân tích</span>
+                </h2>
+
+                <div class="loading" id="loadingDiv">
+                    <div class="spinner"></div>
+                    <p>Đang phân tích code...</p>
+                    <p style="font-size: 12px; color: #6c757d; margin-top: 5px;">
+                        Quá trình này có thể mất 10-30 giây
+                    </p>
+                </div>
+
+                <div id="resultContainer">
+                    <div style="text-align: center; padding: 40px; color: #6c757d;">
+                        <p style="font-size: 3em; margin-bottom: 10px;">🔍</p>
+                        <p>Nhập code và nhấn "Quét" để bắt đầu phân tích</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Example code templates
+        const examples = {
+            sql_injection: `public class VulnerableLogin {
+    public boolean checkUser(String username, String password) {
+        String sql = "SELECT * FROM users WHERE username='" + username + 
+                     "' AND password='" + password + "'";
+        // Vulnerable: Direct string concatenation
+        return executeQuery(sql);
+    }
+}`,
+            safe: `public class SafeLogin {
+    public boolean checkUser(String username, String password) {
+        String sql = "SELECT * FROM users WHERE username=? AND password=?";
+        PreparedStatement stmt = connection.prepareStatement(sql);
+        stmt.setString(1, username);
+        stmt.setString(2, password);
+        // Safe: Using prepared statements
+        return stmt.executeQuery();
+    }
+}`,
+            command_injection: `public class CommandExecutor {
+    public void runCommand(String userInput) {
+        String command = "ping " + userInput;
+        Runtime.getRuntime().exec(command);
+        // Vulnerable: Direct command execution
+    }
+}`
+        };
+
+        function loadExample(type) {
+            document.getElementById('codeInput').value = examples[type];
+            if (type === 'sql_injection') {
+                document.getElementById('scanType').value = 'sql_injection';
+            } else if (type === 'command_injection') {
+                document.getElementById('scanType').value = 'command_injection';
+            }
+        }
+
+        function clearAll() {
+            document.getElementById('codeInput').value = '';
+            document.getElementById('resultContainer').innerHTML = `
+                <div style="text-align: center; padding: 40px; color: #6c757d;">
+                    <p style="font-size: 3em; margin-bottom: 10px;">🔍</p>
+                    <p>Nhập code và nhấn "Quét" để bắt đầu phân tích</p>
+                </div>
+            `;
+        }
+
+        async function scanCode() {
+            const code = document.getElementById('codeInput').value.trim();
+            const scanType = document.getElementById('scanType').value;
+            const cleanComments = true;
+
+            if (!code) {
+                alert('⚠️ Vui lòng nhập code để quét!');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loadingDiv').classList.add('show');
+            document.getElementById('progressBar').classList.add('show');
+            document.getElementById('resultContainer').innerHTML = '';
+            document.getElementById('scanBtn').disabled = true;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        code: code,
+                        scan_type: scanType,
+                        clean_comments: cleanComments
+                    })
+                });
+
+                const result = await response.json();
+
+                // Hide loading
+                document.getElementById('loadingDiv').classList.remove('show');
+                document.getElementById('progressBar').classList.remove('show');
+                document.getElementById('scanBtn').disabled = false;
+
+                // Display result
+                displayResult(result);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loadingDiv').classList.remove('show');
+                document.getElementById('progressBar').classList.remove('show');
+                document.getElementById('scanBtn').disabled = false;
+
+                displayResult({
+                    status: 'error',
+                    vulnerability: 'Error',
+                    confidence: 0,
+                    detail: 'Lỗi kết nối đến server. Vui lòng kiểm tra server có đang chạy không.'
+                });
+            }
+        }
+
+        function displayResult(result) {
+            const container = document.getElementById('resultContainer');
+            
+            let resultClass = 'result-error';
+            let icon = '⚠️';
+            
+            if (result.status === 'success') {
+                if (result.vulnerability && result.vulnerability !== 'Error') {
+                    // Check if vulnerable
+                    const isVulnerable = result._raw && result._raw.prediction === 1;
+                    resultClass = isVulnerable ? 'result-vulnerable' : 'result-safe';
+                    icon = isVulnerable ? '🚨' : '✅';
+                }
+            }
+
+            const confidence = (result.confidence * 100).toFixed(1);
+            const vulnerabilityLabel = result.vulnerability || 'Unknown';
+
+            let detailsHtml = '';
+            if (result._raw) {
+                const raw = result._raw;
+                detailsHtml = `
+                    <div class="result-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Độ tin cậy:</span>
+                            <span class="detail-value">${confidence}%</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Model:</span>
+                            <span class="detail-value">${raw.model_type || 'N/A'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Thời gian phân tích:</span>
+                            <span class="detail-value">${raw.total_time_ms || raw.inference_time_ms || 0}ms</span>
+                        </div>
+                        ${raw.cpg_time_ms ? `
+                        <div class="detail-row">
+                            <span class="detail-label">Thời gian tạo CPG:</span>
+                            <span class="detail-value">${raw.cpg_time_ms}ms</span>
+                        </div>
+                        ` : ''}
+                        <div class="detail-row">
+                            <span class="detail-label">Số dòng code:</span>
+                            <span class="detail-value">${raw.code_length || 0}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">DFG nodes:</span>
+                            <span class="detail-value">${raw.dfg_nodes || 0}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">DFG edges:</span>
+                            <span class="detail-value">${raw.dfg_edges || 0}</span>
+                        </div>
+                        ${raw.probabilities ? `
+                        <div class="detail-row">
+                            <span class="detail-label">Xác suất an toàn:</span>
+                            <span class="detail-value">${(raw.probabilities.safe * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Xác suất lỗ hổng:</span>
+                            <span class="detail-value">${(raw.probabilities.vulnerable * 100).toFixed(1)}%</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="result-panel ${resultClass} show">
+                    <div class="result-header">
+                        <span style="font-size: 1.5em;">${icon}</span>
+                        <span>${vulnerabilityLabel}</span>
+                        <span class="info-badge ${resultClass === 'result-safe' ? 'badge-success' : 'badge-danger'}">
+                            ${confidence}%
+                        </span>
+                    </div>
+                    <div class="result-body">
+                        <p>${result.detail || 'No details available'}</p>
+                        ${detailsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Enter key support
+        document.getElementById('codeInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                scanCode();
+            }
+        });
+    </script>
+</body>
+</html>
